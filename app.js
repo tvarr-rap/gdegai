@@ -26,6 +26,12 @@ let userPlacemark = null;
 let currentProfile = null;
 let editingPostId = null;
 
+// Зоны
+let zones = [];
+let drawingMode = false;
+let currentPoints = [];
+let currentPolygon = null;
+
 // --- Профиль ---
 function loadProfile() {
   try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); }
@@ -70,10 +76,38 @@ ymaps.ready(() => {
   });
 
   map.events.add('click', (e) => {
-    openModal(e.get('coords'));
+    const coords = e.get('coords');
+
+    if (drawingMode) {
+      currentPoints.push(coords);
+      if (currentPolygon) map.geoObjects.remove(currentPolygon);
+      currentPolygon = new ymaps.Polygon([currentPoints], {}, {
+        fillColor: '#e53935', fillOpacity: 0.3,
+        strokeColor: '#e53935', strokeWidth: 2
+      });
+      map.geoObjects.add(currentPolygon);
+      return;
+    }
+
+    if (isPointInAnyZone(coords)) return;
+    openModal(coords);
+  });
+
+  map.events.add('dblclick', async () => {
+    if (!drawingMode || currentPoints.length < 3) return;
+    drawingMode = false;
+    const coords = currentPoints.slice();
+    currentPoints = [];
+    if (currentPolygon) { map.geoObjects.remove(currentPolygon); currentPolygon = null; }
+
+    const { data, error } = await db.from('zones').insert({ coords }).select().single();
+    if (error) { alert('Не удалось сохранить зону'); return; }
+    zones.push(data);
+    drawZone(data);
   });
 
   loadAndRenderMarkers();
+  loadZones();
   subscribeRealtime();
   locateUser(false);
   initProfileUI();
@@ -138,7 +172,45 @@ function getSvgByType(type) {
   return getGaiSvg();
 }
 
-// --- Загрузка ---
+// --- Зоны ---
+async function loadZones() {
+  const { data, error } = await db.from('zones').select('*');
+  if (error) { console.error(error); return; }
+  zones = data || [];
+  zones.forEach(z => drawZone(z));
+}
+
+function drawZone(z) {
+  const polygon = new ymaps.Polygon([z.coords], {}, {
+    fillColor: '#e53935',
+    fillOpacity: 0.25,
+    strokeColor: '#e53935',
+    strokeWidth: 2,
+    strokeOpacity: 0.8,
+    interactivityModel: 'default#transparent',
+    zoneId: z.id
+  });
+  map.geoObjects.add(polygon);
+}
+
+function pointInPolygon(point, polygonCoords) {
+  let inside = false;
+  const [lat, lng] = point;
+  for (let i = 0, j = polygonCoords.length - 1; i < polygonCoords.length; j = i++) {
+    const [latI, lngI] = polygonCoords[i];
+    const [latJ, lngJ] = polygonCoords[j];
+    const intersect = ((lngI > lng) !== (lngJ > lng)) &&
+      (lat < (latJ - latI) * (lng - lngI) / (lngJ - lngI) + latI);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function isPointInAnyZone(coords) {
+  return zones.some(z => pointInPolygon(coords, z.coords));
+}
+
+// --- Загрузка меток ---
 async function loadAndRenderMarkers() {
   if (!map) return;
   const { data, error } = await db.from('gai_posts').select('*').order('created_at', { ascending: false });
@@ -219,6 +291,25 @@ function subscribeRealtime() {
       });
     })
     .subscribe();
+
+  db.channel('zones-changes')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'zones' }, (payload) => {
+      zones.push(payload.new);
+      drawZone(payload.new);
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'zones' }, (payload) => {
+      zones = zones.filter(z => z.id !== payload.old.id);
+      map.geoObjects.each(obj => {
+        if (obj.options && obj.options.get('zoneId') === payload.old.id) map.geoObjects.remove(obj);
+      });
+    })
+    .subscribe();
+
+  db.channel('notifications-changes')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
+      alert('Уведомление: ' + payload.new.text);
+    })
+    .subscribe();
 }
 
 // --- Модалка метки ---
@@ -295,7 +386,7 @@ document.getElementById('modal-save').addEventListener('click', async () => {
   tempCoords = null;
 });
 
-// --- Профиль (страница) ---
+// --- Профиль ---
 const profilePage = document.getElementById('profile-page');
 const profileAvatar = document.getElementById('profile-avatar');
 const profileName = document.getElementById('profile-name');
@@ -414,11 +505,22 @@ document.getElementById('notify-send').addEventListener('click', async () => {
   document.getElementById('notify-modal').classList.add('hidden');
 });
 
-db.channel('notifications-changes')
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
-    alert('Уведомление: ' + payload.new.text);
-  })
-  .subscribe();
+document.getElementById('admin-zone').addEventListener('click', () => {
+  if (!isAdmin()) return;
+  drawingMode = true;
+  currentPoints = [];
+  alert('Кликайте по карте для добавления вершин. Двойной клик — завершить.');
+});
+
+document.getElementById('admin-clear-zones').addEventListener('click', async () => {
+  if (!isAdmin()) return;
+  if (!confirm('Удалить все закрашенные области?')) return;
+  await db.from('zones').delete().gte('id', 0);
+  zones = [];
+  map.geoObjects.each(obj => {
+    if (obj.options && obj.options.get('zoneId')) map.geoObjects.remove(obj);
+  });
+});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
