@@ -10,11 +10,13 @@
   <title>ГдеГАИ</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
-  <!-- Загрузочный экран -->
   <div id="splash">
     <div class="splash-logo">
       <svg viewBox="0 0 100 100" width="96" height="96">
@@ -27,10 +29,8 @@
     <div class="splash-sub">посты ДПС на карте</div>
   </div>
 
-  <!-- Карта -->
   <div id="map"></div>
 
-  <!-- Нижняя панель -->
   <nav id="bottom-nav">
     <button class="nav-btn" data-tab="list">
       <span class="nav-icon">☰</span>
@@ -46,7 +46,6 @@
     </button>
   </nav>
 
-  <!-- Модальное окно добавления -->
   <div id="modal" class="hidden">
     <div class="modal-card">
       <h3>Новый пост ДПС</h3>
@@ -62,6 +61,7 @@
   </div>
 
   <script src="https://api-maps.yandex.ru/2.1/?apikey=ВАШ_КЛЮЧ&lang=ru_RU" type="text/javascript"></script>
-  <script src="app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js?v=4"></script>
 </body>
-</html> 
+</html>
