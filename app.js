@@ -1,11 +1,12 @@
 const SUPABASE_URL = 'https://srktkgyicbdkqbtiqpvb.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_-2aTMSxVbsdmMt3I2CE_Dw_Tbgq0-k-'; 
+const SUPABASE_ANON_KEY = 'sb_publishable_-2aTMSxVbsdmMt3I2CE_Dw_Tbgq0-k-';
 
 const { createClient } = supabase;
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const MY_POSTS_KEY = 'gdegai_my_posts';
 const PROFILE_KEY = 'gdegai_profile';
+const CONFIRMS_KEY = 'gdegai_confirms';
 
 const ADMIN_LOGIN = 'tvarr_rap';
 const ADMIN_PASSWORD = 'YouWasLoser228!';
@@ -15,9 +16,19 @@ const AVATAR_COLORS = [
   '#6d4c41','#546e7a','#c2185b','#5e35b1','#00acc1'
 ];
 
+const CITIES = [
+  'Москва','Санкт-Петербург','Новосибирск','Екатеринбург','Казань',
+  'Нижний Новгород','Челябинск','Самара','Омск','Ростов-на-Дону',
+  'Уфа','Красноярск','Воронеж','Пермь','Волгоград','Краснодар',
+  'Саратов','Тюмень','Тольятти','Ижевск','Барнаул','Ульяновск',
+  'Иркутск','Хабаровск','Ярославль','Владивосток','Махачкала',
+  'Томск','Оренбург','Кемерово','Новокузнецк','Рязань','Астрахань',
+  'Пенза','Липецк','Тула','Киров','Чебоксары','Калининград','Курск'
+];
+
 window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('splash').classList.add('hide'), 1600);
-}); 
+});
 
 let map = null;
 let tempCoords = null;
@@ -26,11 +37,12 @@ let userPlacemark = null;
 let currentProfile = null;
 let editingPostId = null;
 
-// Зоны
 let zones = [];
 let drawingMode = false;
 let currentPoints = [];
 let currentPolygon = null;
+
+let darkTheme = localStorage.getItem('gdegai_theme') === 'dark';
 
 // --- Профиль ---
 function loadProfile() {
@@ -67,6 +79,16 @@ function removeMyPostId(id) {
   localStorage.setItem(MY_POSTS_KEY, JSON.stringify(ids));
 }
 
+// --- Подтверждения ---
+function getMyConfirms() {
+  try { return JSON.parse(localStorage.getItem(CONFIRMS_KEY)) || []; }
+  catch { return []; }
+}
+function addMyConfirm(id) {
+  const ids = getMyConfirms();
+  if (!ids.includes(id)) { ids.push(id); localStorage.setItem(CONFIRMS_KEY, JSON.stringify(ids)); }
+}
+
 // --- Карта ---
 ymaps.ready(() => {
   map = new ymaps.Map('map', {
@@ -75,9 +97,10 @@ ymaps.ready(() => {
     controls: ['zoomControl']
   });
 
+  applyThemeToMap();
+
   map.events.add('click', (e) => {
     const coords = e.get('coords');
-
     if (drawingMode) {
       currentPoints.push(coords);
       if (currentPolygon) map.geoObjects.remove(currentPolygon);
@@ -88,7 +111,6 @@ ymaps.ready(() => {
       map.geoObjects.add(currentPolygon);
       return;
     }
-
     if (isPointInAnyZone(coords)) return;
     openModal(coords);
   });
@@ -99,7 +121,6 @@ ymaps.ready(() => {
     const coords = currentPoints.slice();
     currentPoints = [];
     if (currentPolygon) { map.geoObjects.remove(currentPolygon); currentPolygon = null; }
-
     const { data, error } = await db.from('zones').insert({ coords }).select().single();
     if (error) { alert('Не удалось сохранить зону'); return; }
     zones.push(data);
@@ -111,7 +132,23 @@ ymaps.ready(() => {
   subscribeRealtime();
   locateUser(false);
   initProfileUI();
+  initCities();
+  applyTheme();
+  updateStats();
 });
+
+function applyThemeToMap() {
+  if (!map) return;
+  try {
+    map.options.set('theme', darkTheme ? 'dark' : 'light');
+  } catch (e) { /* некоторые версии API */ }
+}
+
+function applyTheme() {
+  document.body.classList.toggle('dark', darkTheme);
+  document.getElementById('theme-toggle').checked = darkTheme;
+  applyThemeToMap();
+}
 
 // --- Геолокация ---
 function locateUser(animate) {
@@ -171,6 +208,13 @@ function getSvgByType(type) {
   if (type === 'bad') return getBadSvg();
   return getGaiSvg();
 }
+function getConfirmedSvg(type) {
+  const base = getSvgByType(type);
+  return base.replace('</svg>', `
+    <circle cx="84" cy="84" r="16" fill="#2f7bff" stroke="#fff" stroke-width="4"/>
+    <path d="M84 74v20M74 84h20" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  </svg>`);
+}
 
 // --- Зоны ---
 async function loadZones() {
@@ -179,7 +223,6 @@ async function loadZones() {
   zones = data || [];
   zones.forEach(z => drawZone(z));
 }
-
 function drawZone(z) {
   const polygon = new ymaps.Polygon([z.coords], {}, {
     fillColor: '#e53935',
@@ -192,7 +235,6 @@ function drawZone(z) {
   });
   map.geoObjects.add(polygon);
 }
-
 function pointInPolygon(point, polygonCoords) {
   let inside = false;
   const [lat, lng] = point;
@@ -205,7 +247,6 @@ function pointInPolygon(point, polygonCoords) {
   }
   return inside;
 }
-
 function isPointInAnyZone(coords) {
   return zones.some(z => pointInPolygon(coords, z.coords));
 }
@@ -222,13 +263,18 @@ function addMarkerToMap(p) {
   if (!map) return;
   const isMine = getMyPostIds().includes(p.id);
   const admin = isAdmin();
-  const svg = getSvgByType(p.type || 'gai');
+  const confirmed = (p.confirmations || 0) > 0;
+  const svg = confirmed ? getConfirmedSvg(p.type || 'gai') : getSvgByType(p.type || 'gai');
+
+  const canConfirm = !isMine && !getMyConfirms().includes(p.id);
 
   const balloon = `
     <div>
       <div><b>${p.client_name || p.comment || 'Пост ДПС'}</b></div>
       ${p.characteristic ? `<div style="margin-top:4px">${p.characteristic}</div>` : ''}
       <div style="margin-top:6px;font-size:11px;color:#8a8f98">Поставил: ${p.author || 'Аноним'}</div>
+      <div style="margin-top:2px;font-size:11px;color:#8a8f98">Подтверждений: ${p.confirmations || 0}</div>
+      ${canConfirm ? `<button class="balloon-confirm" data-id="${p.id}">Подтвердить</button>` : ''}
       ${isMine ? `<button class="balloon-delete" data-id="${p.id}">Удалить</button>` : ''}
       ${admin ? `<button class="balloon-edit" data-id="${p.id}">Редактировать</button><button class="balloon-delete" data-id="${p.id}">Удалить</button>` : ''}
     </div>
@@ -248,6 +294,18 @@ function addMarkerToMap(p) {
 
   placemark.events.add('balloonopen', () => {
     setTimeout(() => {
+      document.querySelectorAll(`.balloon-confirm[data-id="${p.id}"]`).forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const newCount = (p.confirmations || 0) + 1;
+          const { error } = await db.from('gai_posts')
+            .update({ confirmations: newCount })
+            .eq('id', p.id);
+          if (error) { alert('Не удалось подтвердить'); return; }
+          addMyConfirm(p.id);
+          placemark.balloon.close();
+          location.reload();
+        });
+      });
       document.querySelectorAll(`.balloon-delete[data-id="${p.id}"]`).forEach(btn => {
         btn.addEventListener('click', async () => {
           await deletePost(p.id);
@@ -288,6 +346,15 @@ function subscribeRealtime() {
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'gai_posts' }, (payload) => {
       map.geoObjects.each((obj) => {
         if (obj.options && obj.options.get('postId') === payload.old.id) map.geoObjects.remove(obj);
+      });
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'gai_posts' }, (payload) => {
+      map.geoObjects.each((obj) => {
+        if (obj.options && obj.options.get('postId') === payload.new.id) {
+          const confirmed = (payload.new.confirmations || 0) > 0;
+          const svg = confirmed ? getConfirmedSvg(payload.new.type || 'gai') : getSvgByType(payload.new.type || 'gai');
+          obj.options.set('iconImageHref', 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+        }
       });
     })
     .subscribe();
@@ -376,7 +443,9 @@ document.getElementById('modal-save').addEventListener('click', async () => {
       client_name: name,
       characteristic: char,
       comment: type === 'gai' ? char : null,
-      author: currentProfile ? currentProfile.nick : 'Аноним'
+      author: currentProfile ? currentProfile.nick : 'Аноним',
+      city: currentProfile ? currentProfile.city : null,
+      confirmations: 0
     })
     .select().single();
 
@@ -384,10 +453,12 @@ document.getElementById('modal-save').addEventListener('click', async () => {
   addMyPostId(data.id);
   modal.classList.add('hidden');
   tempCoords = null;
+  updateStats();
 });
 
 // --- Профиль ---
 const profilePage = document.getElementById('profile-page');
+const menuPage = document.getElementById('menu-page');
 const profileAvatar = document.getElementById('profile-avatar');
 const profileName = document.getElementById('profile-name');
 const profileSub = document.getElementById('profile-sub');
@@ -395,6 +466,7 @@ const authModal = document.getElementById('auth-modal');
 const authTitle = document.getElementById('auth-title');
 const authNick = document.getElementById('auth-nick');
 const authPass = document.getElementById('auth-pass');
+const authCity = document.getElementById('auth-city');
 const authSave = document.getElementById('auth-save');
 
 function initProfileUI() {
@@ -403,7 +475,7 @@ function initProfileUI() {
     profileAvatar.textContent = currentProfile.nick[0].toUpperCase();
     profileAvatar.style.background = avatarColor(currentProfile.nick);
     profileName.textContent = currentProfile.nick;
-    profileSub.textContent = isAdmin() ? 'Администратор' : 'Пользователь';
+    profileSub.textContent = isAdmin() ? 'Администратор' : (currentProfile.city || 'Пользователь');
     if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
     else document.getElementById('admin-panel').classList.add('hidden');
   } else {
@@ -415,18 +487,12 @@ function initProfileUI() {
   }
 }
 
-document.getElementById('profile-back').addEventListener('click', () => {
-  profilePage.classList.add('hidden');
-});
-
 document.querySelectorAll('.profile-item').forEach(btn => {
   btn.addEventListener('click', () => {
     const action = btn.dataset.action;
     if (action === 'settings') alert('Настройки — в разработке');
     if (action === 'cache') {
-      if ('caches' in window) {
-        caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))));
-      }
+      if ('caches' in window) caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))));
       alert('Кэш очищен');
     }
     if (action === 'logout') {
@@ -446,35 +512,91 @@ document.querySelectorAll('.profile-item').forEach(btn => {
 authSave.addEventListener('click', () => {
   const nick = authNick.value.trim();
   const pass = authPass.value.trim();
+  const city = authCity.value.trim();
   if (!nick || !pass) { alert('Заполните никнейм и пароль'); return; }
-  saveProfile({ nick, pass });
+  saveProfile({ nick, pass, city });
   authModal.classList.add('hidden');
   initProfileUI();
+  updateStats();
 });
 
 document.getElementById('auth-cancel').addEventListener('click', () => {
   authModal.classList.add('hidden');
 });
 
+function initCities() {
+  const list = document.getElementById('city-list');
+  list.innerHTML = CITIES.map(c => `<option value="${c}">`).join('');
+}
+
+// --- Статистика ---
+async function updateStats() {
+  const box = document.getElementById('stats-box');
+  if (!currentProfile || !currentProfile.city) {
+    box.textContent = 'Город не указан';
+    return;
+  }
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const { count, error } = await db
+    .from('gai_posts')
+    .select('*', { count: 'exact', head: true })
+    .eq('city', currentProfile.city)
+    .gte('created_at', startOfDay.toISOString());
+  if (error) { box.textContent = 'Ошибка статистики'; return; }
+  box.textContent = `${currentProfile.city}: ${count || 0} постов за сутки`;
+}
+
 // --- Нижняя навигация ---
+function showMap() {
+  profilePage.classList.add('hidden');
+  menuPage.classList.add('hidden');
+  document.getElementById('type-panel').classList.remove('hidden');
+  if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
+  document.getElementById('locate-btn').classList.remove('hidden');
+}
+
+function hideMapPanels() {
+  document.getElementById('type-panel').classList.add('hidden');
+  document.getElementById('admin-panel').classList.add('hidden');
+  document.getElementById('locate-btn').classList.add('hidden');
+}
+
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const tab = btn.dataset.tab;
+
+    if (tab === 'map') {
+      showMap();
+    }
     if (tab === 'profile') {
+      hideMapPanels();
       if (!currentProfile) {
         authTitle.textContent = 'Регистрация';
         authNick.value = '';
         authPass.value = '';
+        authCity.value = '';
         authModal.classList.remove('hidden');
       } else {
         initProfileUI();
         profilePage.classList.remove('hidden');
       }
     }
-    if (tab === 'menu') alert('Раздел «Меню» — в разработке');
+    if (tab === 'menu') {
+      hideMapPanels();
+      menuPage.classList.remove('hidden');
+      updateStats();
+    }
   });
+});
+
+// --- Тёмная тема ---
+document.getElementById('theme-toggle').addEventListener('change', (e) => {
+  darkTheme = e.target.checked;
+  localStorage.setItem('gdegai_theme', darkTheme ? 'dark' : 'light');
+  applyTheme();
 });
 
 // --- Админ ---
