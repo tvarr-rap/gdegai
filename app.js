@@ -10,6 +10,11 @@ const PROFILE_KEY = 'gdegai_profile';
 const ADMIN_LOGIN = 'tvarr_rap';
 const ADMIN_PASSWORD = 'YouWasLoser228!';
 
+const AVATAR_COLORS = [
+  '#e53935','#8e24aa','#3949ab','#00897b','#f4511e',
+  '#6d4c41','#546e7a','#c2185b','#5e35b1','#00acc1'
+];
+
 window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('splash').classList.add('hide'), 1600);
 });
@@ -30,8 +35,16 @@ function saveProfile(p) {
   localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
   currentProfile = p;
 }
+function clearProfile() {
+  localStorage.removeItem(PROFILE_KEY);
+  currentProfile = null;
+}
 function isAdmin() {
   return currentProfile && currentProfile.nick === ADMIN_LOGIN && currentProfile.pass === ADMIN_PASSWORD;
+}
+function avatarColor(nick) {
+  const idx = nick.charCodeAt(0) % AVATAR_COLORS.length;
+  return AVATAR_COLORS[idx];
 }
 
 // --- Свои посты ---
@@ -63,7 +76,7 @@ ymaps.ready(() => {
   loadAndRenderMarkers();
   subscribeRealtime();
   locateUser(false);
-  initProfile();
+  initProfileUI();
 });
 
 // --- Геолокация ---
@@ -143,6 +156,7 @@ function addMarkerToMap(p) {
     <div>
       <div><b>${p.client_name || p.comment || 'Пост ДПС'}</b></div>
       ${p.characteristic ? `<div style="margin-top:4px">${p.characteristic}</div>` : ''}
+      <div style="margin-top:6px;font-size:11px;color:#8a8f98">Поставил: ${p.author || 'Аноним'}</div>
       ${isMine ? `<button class="balloon-delete" data-id="${p.id}">Удалить</button>` : ''}
       ${admin ? `<button class="balloon-edit" data-id="${p.id}">Редактировать</button><button class="balloon-delete" data-id="${p.id}">Удалить</button>` : ''}
     </div>
@@ -231,7 +245,7 @@ function openModal(coords) {
     charLabel.firstChild.textContent = 'Что плохого сделал клиент?';
   } else {
     titleEl.textContent = 'Новый пост ДПС';
-    nameLabel.style.display = 'none'; // у ДПС нет имени
+    nameLabel.style.display = 'none';
     charLabel.firstChild.textContent = 'Описание';
   }
 
@@ -258,13 +272,21 @@ document.getElementById('modal-save').addEventListener('click', async () => {
     if (error) { alert('Не удалось обновить'); return; }
     modal.classList.add('hidden');
     editingPostId = null;
-    location.reload(); // простой способ обновить карту
+    location.reload();
     return;
   }
 
   if (!tempCoords) return;
   const { data, error } = await db.from('gai_posts')
-    .insert({ lat: tempCoords[0], lng: tempCoords[1], type, client_name: name, characteristic: char, comment: type === 'gai' ? char : null })
+    .insert({
+      lat: tempCoords[0],
+      lng: tempCoords[1],
+      type,
+      client_name: name,
+      characteristic: char,
+      comment: type === 'gai' ? char : null,
+      author: currentProfile ? currentProfile.nick : 'Аноним'
+    })
     .select().single();
 
   if (error) { alert('Не удалось сохранить'); return; }
@@ -273,54 +295,103 @@ document.getElementById('modal-save').addEventListener('click', async () => {
   tempCoords = null;
 });
 
-// --- Профиль ---
-const profileModal = document.getElementById('profile-modal');
-const profileTitle = document.getElementById('profile-title');
-const profileNick = document.getElementById('profile-nick');
-const profilePass = document.getElementById('profile-pass');
-const profileSave = document.getElementById('profile-save');
+// --- Профиль (страница) ---
+const profilePage = document.getElementById('profile-page');
+const profileAvatar = document.getElementById('profile-avatar');
+const profileName = document.getElementById('profile-name');
+const profileSub = document.getElementById('profile-sub');
+const authModal = document.getElementById('auth-modal');
+const authTitle = document.getElementById('auth-title');
+const authNick = document.getElementById('auth-nick');
+const authPass = document.getElementById('auth-pass');
+const authSave = document.getElementById('auth-save');
 
-function initProfile() {
+function initProfileUI() {
   currentProfile = loadProfile();
   if (currentProfile) {
-    profileTitle.textContent = `Профиль: ${currentProfile.nick}`;
-    profileNick.value = currentProfile.nick;
-    profilePass.value = currentProfile.pass;
-    profileSave.textContent = 'Выйти';
+    profileAvatar.textContent = currentProfile.nick[0].toUpperCase();
+    profileAvatar.style.background = avatarColor(currentProfile.nick);
+    profileName.textContent = currentProfile.nick;
+    profileSub.textContent = isAdmin() ? 'Администратор' : 'Пользователь';
     if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
+    else document.getElementById('admin-panel').classList.add('hidden');
   } else {
-    profileTitle.textContent = 'Регистрация';
-    profileSave.textContent = 'Войти';
+    profileAvatar.textContent = '?';
+    profileAvatar.style.background = '#8a8f98';
+    profileName.textContent = 'Гость';
+    profileSub.textContent = 'Не авторизован';
+    document.getElementById('admin-panel').classList.add('hidden');
   }
 }
 
-document.getElementById('profile-cancel').addEventListener('click', () => {
-  profileModal.classList.add('hidden');
+document.getElementById('profile-back').addEventListener('click', () => {
+  profilePage.classList.add('hidden');
 });
 
-profileSave.addEventListener('click', () => {
-  if (currentProfile) {
-    // Выход
-    localStorage.removeItem(PROFILE_KEY);
-    currentProfile = null;
-    document.getElementById('admin-panel').classList.add('hidden');
-    profileModal.classList.add('hidden');
-    return;
-  }
-  const nick = profileNick.value.trim();
-  const pass = profilePass.value.trim();
+document.querySelectorAll('.profile-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
+    if (action === 'settings') alert('Настройки — в разработке');
+    if (action === 'cache') {
+      if ('caches' in window) {
+        caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))));
+      }
+      alert('Кэш очищен');
+    }
+    if (action === 'logout') {
+      clearProfile();
+      initProfileUI();
+      profilePage.classList.add('hidden');
+    }
+    if (action === 'delete') {
+      if (!confirm('Удалить аккаунт?')) return;
+      clearProfile();
+      initProfileUI();
+      profilePage.classList.add('hidden');
+    }
+  });
+});
+
+authSave.addEventListener('click', () => {
+  const nick = authNick.value.trim();
+  const pass = authPass.value.trim();
   if (!nick || !pass) { alert('Заполните никнейм и пароль'); return; }
   saveProfile({ nick, pass });
-  profileModal.classList.add('hidden');
-  if (isAdmin()) document.getElementById('admin-panel').classList.remove('hidden');
+  authModal.classList.add('hidden');
+  initProfileUI();
+});
+
+document.getElementById('auth-cancel').addEventListener('click', () => {
+  authModal.classList.add('hidden');
+});
+
+// --- Нижняя навигация ---
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    if (tab === 'profile') {
+      if (!currentProfile) {
+        authTitle.textContent = 'Регистрация';
+        authNick.value = '';
+        authPass.value = '';
+        authModal.classList.remove('hidden');
+      } else {
+        initProfileUI();
+        profilePage.classList.remove('hidden');
+      }
+    }
+    if (tab === 'menu') alert('Раздел «Меню» — в разработке');
+  });
 });
 
 // --- Админ ---
 document.getElementById('admin-clear').addEventListener('click', async () => {
   if (!isAdmin()) return;
   if (!confirm('Удалить ВСЕ метки?')) return;
-  const { error } = await db.from('gai_posts').delete().neq('id', 0);
-  if (error) { alert('Ошибка'); return; }
+  const { error } = await db.from('gai_posts').delete().gte('id', 0);
+  if (error) { alert('Ошибка удаления: ' + error.message); return; }
   map.geoObjects.each((obj) => {
     if (obj.options && obj.options.get('isGaiMarker')) map.geoObjects.remove(obj);
   });
@@ -339,51 +410,15 @@ document.getElementById('notify-cancel').addEventListener('click', () => {
 document.getElementById('notify-send').addEventListener('click', async () => {
   const text = document.getElementById('notify-text').value.trim();
   if (!text) return;
-  // Уведомление через Supabase (таблица notifications) + Realtime
   await db.from('notifications').insert({ text });
   document.getElementById('notify-modal').classList.add('hidden');
 });
 
-// Подписка на уведомления
 db.channel('notifications-changes')
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
     alert('Уведомление: ' + payload.new.text);
   })
   .subscribe();
-
-// --- Нижняя навигация + капля ---
-const navPill = document.getElementById('nav-pill');
-const navBtns = document.querySelectorAll('.nav-btn');
-
-function movePill(btn) {
-  const rect = btn.getBoundingClientRect();
-  const navRect = document.getElementById('bottom-nav').getBoundingClientRect();
-  navPill.style.left = (rect.left - navRect.left + 8) + 'px';
-  navPill.style.width = (rect.width - 16) + 'px';
-}
-
-navBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    navBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    movePill(btn);
-    const tab = btn.dataset.tab;
-    if (tab === 'profile') {
-      initProfile();
-      profileModal.classList.remove('hidden');
-    }
-    if (tab === 'menu') alert('Раздел «Меню» — в разработке');
-  });
-});
-
-window.addEventListener('load', () => {
-  const active = document.querySelector('.nav-btn.active');
-  if (active) movePill(active);
-});
-window.addEventListener('resize', () => {
-  const active = document.querySelector('.nav-btn.active');
-  if (active) movePill(active);
-});
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
