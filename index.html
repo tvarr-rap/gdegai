@@ -13,8 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/liquid-glass-ui/dist/liquid-glass.css">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 
@@ -46,16 +45,14 @@
     <button class="type-btn type-good" data-type="good" aria-label="Хороший клиент">
       <svg viewBox="0 0 100 100" width="36" height="36">
         <circle cx="50" cy="50" r="46" fill="#2e9e5b" stroke="#fff" stroke-width="6"/>
-        <circle cx="38" cy="42" r="6" fill="#fff"/>
-        <circle cx="62" cy="42" r="6" fill="#fff"/>
+        <circle cx="38" cy="42" r="6" fill="#fff"/><circle cx="62" cy="42" r="6" fill="#fff"/>
         <path d="M34 62 Q50 76 66 62" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
       </svg>
     </button>
     <button class="type-btn type-bad" data-type="bad" aria-label="Плохой клиент">
       <svg viewBox="0 0 100 100" width="36" height="36">
         <circle cx="50" cy="50" r="46" fill="#8a5a2b" stroke="#fff" stroke-width="6"/>
-        <circle cx="38" cy="44" r="6" fill="#fff"/>
-        <circle cx="62" cy="44" r="6" fill="#fff"/>
+        <circle cx="38" cy="44" r="6" fill="#fff"/><circle cx="62" cy="44" r="6" fill="#fff"/>
         <path d="M34 70 Q50 56 66 70" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
       </svg>
     </button>
@@ -84,9 +81,8 @@
     </svg>
   </button>
 
-  <!-- Нижняя панель с каплей -->
+  <!-- Нижняя панель (без капли) -->
   <nav id="bottom-nav">
-    <div id="nav-pill"></div>
     <button class="nav-btn" data-tab="menu">
       <span class="nav-icon">☰</span>
       <span class="nav-label">Меню</span>
@@ -119,29 +115,47 @@
     </div>
   </div>
 
-  <!-- Модалка профиля -->
-  <div id="profile-modal" class="hidden">
+  <!-- Страница профиля -->
+  <div id="profile-page" class="hidden">
+    <div class="profile-top">
+      <button id="profile-back" class="profile-back">‹ Назад</button>
+    </div>
+    <div class="profile-header">
+      <div class="profile-avatar" id="profile-avatar">T</div>
+      <div class="profile-name" id="profile-name">Гость</div>
+      <div class="profile-sub" id="profile-sub">Не авторизован</div>
+    </div>
+    <div class="profile-menu">
+      <button class="profile-item" data-action="settings">⚙️ Настройки</button>
+      <button class="profile-item" data-action="cache">🧹 Очистить кэш</button>
+      <button class="profile-item" data-action="logout">🚪 Выйти</button>
+      <button class="profile-item profile-item-danger" data-action="delete">🗑 Удалить аккаунт</button>
+    </div>
+  </div>
+
+  <!-- Модалка входа -->
+  <div id="auth-modal" class="hidden">
     <div class="modal-card">
-      <h3 id="profile-title">Регистрация</h3>
+      <h3 id="auth-title">Регистрация</h3>
       <label>Никнейм
-        <input id="profile-nick" type="text" placeholder="Ваш никнейм">
+        <input id="auth-nick" type="text" placeholder="Ваш никнейм">
       </label>
       <label>Пароль
-        <input id="profile-pass" type="password" placeholder="Пароль">
+        <input id="auth-pass" type="password" placeholder="Пароль">
       </label>
       <div class="modal-actions">
-        <button id="profile-cancel" class="btn-secondary">Отмена</button>
-        <button id="profile-save" class="btn-primary">Войти</button>
+        <button id="auth-cancel" class="btn-secondary">Отмена</button>
+        <button id="auth-save" class="btn-primary">Войти</button>
       </div>
     </div>
   </div>
 
-  <!-- Модалка уведомления админа -->
+  <!-- Модалка уведомления -->
   <div id="notify-modal" class="hidden">
     <div class="modal-card">
       <h3>Уведомление всем</h3>
       <label>Текст
-        <textarea id="notify-text" rows="3" placeholder="Сообщение для всех пользователей"></textarea>
+        <textarea id="notify-text" rows="3" placeholder="Сообщение для всех"></textarea>
       </label>
       <div class="modal-actions">
         <button id="notify-cancel" class="btn-secondary">Отмена</button>
@@ -152,7 +166,6 @@
 
   <script src="https://api-maps.yandex.ru/2.1/?apikey=ВАШ_КЛЮЧ&lang=ru_RU" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/liquid-glass-ui/dist/liquid-glass.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
