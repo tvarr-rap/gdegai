@@ -12,7 +12,7 @@ window.addEventListener('load', () => {
 
 let map = null;
 let tempCoords = null;
-let selectedType = null;
+let selectedType = 'gai'; // по умолчанию — пост ДПС
 let userPlacemark = null;
 
 // --- Свои посты ---
@@ -29,7 +29,7 @@ function removeMyPostId(id) {
   localStorage.setItem(MY_POSTS_KEY, JSON.stringify(ids));
 }
 
-// --- Инициализация карты ---
+// --- Карта ---
 ymaps.ready(() => {
   map = new ymaps.Map('map', {
     center: [55.751244, 37.618423],
@@ -38,7 +38,6 @@ ymaps.ready(() => {
   });
 
   map.events.add('click', (e) => {
-    if (!selectedType) return;
     openModal(e.get('coords'));
   });
 
@@ -71,52 +70,41 @@ function locateUser(animate) {
 }
 document.getElementById('locate-btn').addEventListener('click', () => locateUser(true));
 
-// --- Выбор типа метки ---
+// --- Выбор типа ---
 document.querySelectorAll('.type-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const type = btn.dataset.type;
-    if (selectedType === type) {
-      selectedType = null;
-      btn.classList.remove('active');
-    } else {
-      selectedType = type;
-      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
+    selectedType = type;
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
   });
 });
 
-// --- SVG маркеров ---
+// --- SVG ---
 function getGaiSvg() {
-  return `
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="#e53935" stroke="#fff" stroke-width="6"/>
-      <ellipse cx="50" cy="34" rx="20" ry="7" fill="#fff"/>
-      <rect x="38" y="30" width="24" height="4" rx="2" fill="#e53935"/>
-      <circle cx="50" cy="46" r="11" fill="#fff"/>
-      <path d="M32 80 Q32 60 50 58 Q68 60 68 80 Z" fill="#fff"/>
-    </svg>
-  `;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="46" fill="#e53935" stroke="#fff" stroke-width="6"/>
+    <ellipse cx="50" cy="34" rx="20" ry="7" fill="#fff"/>
+    <rect x="38" y="30" width="24" height="4" rx="2" fill="#e53935"/>
+    <circle cx="50" cy="46" r="11" fill="#fff"/>
+    <path d="M32 80 Q32 60 50 58 Q68 60 68 80 Z" fill="#fff"/>
+  </svg>`;
 }
 function getGoodSvg() {
-  return `
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="#2e9e5b" stroke="#fff" stroke-width="6"/>
-      <circle cx="38" cy="42" r="6" fill="#fff"/>
-      <circle cx="62" cy="42" r="6" fill="#fff"/>
-      <path d="M34 62 Q50 76 66 62" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
-    </svg>
-  `;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="46" fill="#2e9e5b" stroke="#fff" stroke-width="6"/>
+    <circle cx="38" cy="42" r="6" fill="#fff"/>
+    <circle cx="62" cy="42" r="6" fill="#fff"/>
+    <path d="M34 62 Q50 76 66 62" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>`;
 }
 function getBadSvg() {
-  return `
-    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="46" fill="#8a5a2b" stroke="#fff" stroke-width="6"/>
-      <circle cx="38" cy="44" r="6" fill="#fff"/>
-      <circle cx="62" cy="44" r="6" fill="#fff"/>
-      <path d="M34 70 Q50 56 66 70" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
-    </svg>
-  `;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="46" fill="#8a5a2b" stroke="#fff" stroke-width="6"/>
+    <circle cx="38" cy="44" r="6" fill="#fff"/>
+    <circle cx="62" cy="44" r="6" fill="#fff"/>
+    <path d="M34 70 Q50 56 66 70" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>`;
 }
 function getSvgByType(type) {
   if (type === 'good') return getGoodSvg();
@@ -176,11 +164,7 @@ function addMarkerToMap(p) {
 // --- Удаление ---
 async function deletePost(id) {
   const { error } = await db.from('gai_posts').delete().eq('id', id);
-  if (error) {
-    console.error('Ошибка удаления:', error);
-    alert('Не удалось удалить метку');
-    return;
-  }
+  if (error) { console.error('Ошибка удаления:', error); alert('Не удалось удалить метку'); return; }
   removeMyPostId(id);
 }
 
@@ -198,10 +182,11 @@ function subscribeRealtime() {
     .subscribe((status) => console.log('Realtime статус:', status));
 }
 
-// --- Модальное окно ---
+// --- Модалка ---
 const modal = document.getElementById('modal');
 const coordsEl = document.getElementById('modal-coords');
 const titleEl = document.getElementById('modal-title');
+const nameLabel = document.getElementById('modal-name-label');
 const nameInput = document.getElementById('modal-name');
 const charLabel = document.getElementById('modal-char-label');
 const charInput = document.getElementById('modal-char');
@@ -247,17 +232,13 @@ document.getElementById('modal-save').addEventListener('click', async () => {
     .select()
     .single();
 
-  if (error) {
-    console.error('Ошибка сохранения:', error);
-    alert('Не удалось сохранить метку');
-    return;
-  }
+  if (error) { console.error('Ошибка сохранения:', error); alert('Не удалось сохранить метку'); return; }
   addMyPostId(data.id);
   modal.classList.add('hidden');
   tempCoords = null;
 });
 
-// --- Нижняя навигация ---
+// --- Навигация ---
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
