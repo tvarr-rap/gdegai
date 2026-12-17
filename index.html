@@ -10,7 +10,6 @@
   <title>ГдеГАИ</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -47,9 +46,6 @@
     </button>
   </nav>
 
-  <!-- Кнопка добавления -->
-  <button id="add-btn" aria-label="Добавить пост ДПС">＋</button>
-
   <!-- Модальное окно добавления -->
   <div id="modal" class="hidden">
     <div class="modal-card">
@@ -65,7 +61,7 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://api-maps.yandex.ru/2.1/?apikey=ВАШ_КЛЮЧ&lang=ru_RU" type="text/javascript"></script>
   <script src="app.js"></script>
 </body>
 </html>
