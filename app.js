@@ -1,4 +1,8 @@
-const STORAGE_KEY = 'gdegai_posts_v1';
+const SUPABASE_URL = 'https://srktkgyicbdkqbtiqpvb.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_-2aTMSxVbsdmMt3I2CE_Dw_Tbgq0-k-';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // --- Загрузочный экран ---
 window.addEventListener('load', () => {
@@ -7,19 +11,6 @@ window.addEventListener('load', () => {
   }, 1600);
 });
 
-// --- Хранилище ---
-function loadPosts() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-function savePosts(posts) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-}
-
-let posts = loadPosts();
 let map = null;
 let tempCoords = null;
 
@@ -31,15 +22,14 @@ ymaps.ready(() => {
     controls: ['zoomControl']
   });
 
-  // Клик по карте → модальное окно с координатами
   map.events.add('click', (e) => {
-    const coords = e.get('coords'); // [lat, lng]
+    const coords = e.get('coords');
     openModal(coords);
   });
 
-  renderMarkers();
+  loadAndRenderMarkers();
+  subscribeRealtime();
 
-  // Геолокация
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -47,9 +37,7 @@ ymaps.ready(() => {
         map.setCenter([latitude, longitude], 14);
         const you = new ymaps.Placemark([latitude, longitude], {
           hintContent: 'Вы здесь'
-        }, {
-          preset: 'islands#blueCircleIcon'
-        });
+        }, { preset: 'islands#blueCircleIcon' });
         map.geoObjects.add(you);
       },
       (err) => console.warn('Геолокация недоступна:', err.message),
@@ -58,26 +46,66 @@ ymaps.ready(() => {
   }
 });
 
-// --- Отрисовка меток ---
-function renderMarkers() {
+// --- SVG маркера ---
+function getMarkerSvg() {
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="#e53935" stroke="#fff" stroke-width="6"/>
+      <ellipse cx="50" cy="34" rx="20" ry="7" fill="#fff"/>
+      <rect x="38" y="30" width="24" height="4" rx="2" fill="#e53935"/>
+      <circle cx="50" cy="46" r="11" fill="#fff"/>
+      <path d="M32 80 Q32 60 50 58 Q68 60 68 80 Z" fill="#fff"/>
+    </svg>
+  `;
+}
+
+// --- Загрузка и отрисовка ---
+async function loadAndRenderMarkers() {
   if (!map) return;
-  // Удаляем старые метки (кроме метки "вы здесь" — она не в этой группе)
-  map.geoObjects.each((obj) => {
-    if (obj.options && obj.options.get('isGaiMarker')) {
-      map.geoObjects.remove(obj);
-    }
+
+  const { data, error } = await db
+    .from('gai_posts')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Ошибка загрузки:', error);
+    return;
+  }
+
+  data.forEach((p) => addMarkerToMap(p));
+}
+
+function addMarkerToMap(p) {
+  if (!map) return;
+
+  const placemark = new ymaps.Placemark([p.lat, p.lng], {
+    balloonContent: p.comment || 'Пост ДПС',
+    hintContent: 'Пост ДПС'
+  }, {
+    iconLayout: 'default#imageWithContent',
+    iconImageHref: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(getMarkerSvg()),
+    iconImageSize: [40, 40],
+    iconImageOffset: [-20, -20],
+    isGaiMarker: true
   });
 
-  posts.forEach((p) => {
-    const placemark = new ymaps.Placemark([p.lat, p.lng], {
-      balloonContent: p.comment || 'Пост ДПС',
-      hintContent: 'Пост ДПС'
-    }, {
-      preset: 'islands#blueCircleDotIcon',
-      isGaiMarker: true
+  map.geoObjects.add(placemark);
+}
+
+// --- Realtime подписка ---
+function subscribeRealtime() {
+  db.channel('gai-posts-changes')
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'gai_posts' },
+      (payload) => {
+        addMarkerToMap(payload.new);
+      }
+    )
+    .subscribe((status) => {
+      console.log('Realtime статус:', status);
     });
-    map.geoObjects.add(placemark);
-  });
 }
 
 // --- Модальное окно ---
@@ -97,21 +125,28 @@ document.getElementById('modal-cancel').addEventListener('click', () => {
   tempCoords = null;
 });
 
-document.getElementById('modal-save').addEventListener('click', () => {
+document.getElementById('modal-save').addEventListener('click', async () => {
   if (!tempCoords) return;
-  posts.push({
-    lat: tempCoords[0],
-    lng: tempCoords[1],
-    comment: commentInput.value.trim(),
-    ts: Date.now()
-  });
-  savePosts(posts);
-  renderMarkers();
+
+  const { error } = await db
+    .from('gai_posts')
+    .insert({
+      lat: tempCoords[0],
+      lng: tempCoords[1],
+      comment: commentInput.value.trim()
+    });
+
+  if (error) {
+    console.error('Ошибка сохранения:', error);
+    alert('Не удалось сохранить пост');
+    return;
+  }
+
   modal.classList.add('hidden');
   tempCoords = null;
 });
 
-// --- Нижняя навигация (заглушки) ---
+// --- Нижняя навигация ---
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
