@@ -3,7 +3,7 @@ const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.jso
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); 
-  self.skipWaiting();
+  self.skipWaiting(); 
 });
 
 self.addEventListener('activate', e => {
