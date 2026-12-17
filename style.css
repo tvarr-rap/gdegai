@@ -1,7 +1,7 @@
 :root {
   --blue: #2f7bff;
   --blue-dark: #0a1a3a;
-  --red: #e53935; 
+  --red: #e53935;
   --green: #2e9e5b;
   --brown: #8a5a2b;
   --black: #111;
@@ -72,6 +72,8 @@ html, body {
 .admin-btn:active { transform: scale(0.86); }
 .admin-trash { background: #2f7bff; color: #fff; }
 .admin-pencil { background: #00bcd4; color: #fff; }
+.admin-zone { background: #e53935; color: #fff; }
+.admin-clear-zones { background: #8a5a2b; color: #fff; }
 
 #locate-btn {
   position: fixed; right: 16px; bottom: calc(94px + env(safe-area-inset-bottom));
@@ -169,11 +171,14 @@ html, body {
 .btn-primary { background: var(--blue); color: var(--white); }
 .btn-secondary { background: #eef1f6; color: var(--black); }
 
-/* Страница профиля */
+/* Страница профиля — не перекрывает нижнюю панель */
 #profile-page {
-  position: fixed; inset: 0; z-index: 1500;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 900;
   background: var(--white);
-  display: flex; flex-direction: column;
+  overflow-y: auto;
   animation: pageIn .3s var(--apple-spring);
 }
 #profile-page.hidden { display: none; }
@@ -181,17 +186,12 @@ html, body {
   from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
 }
-.profile-top {
-  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
-}
+.profile-top { padding: calc(12px + env(safe-area-inset-top)) 16px 8px; }
 .profile-back {
   border: none; background: transparent; color: var(--blue);
   font-size: 16px; font-weight: 600; cursor: pointer; padding: 6px 0;
 }
-.profile-header {
-  display: flex; flex-direction: column; align-items: center;
-  padding: 20px 16px 28px;
-}
+.profile-header { display: flex; flex-direction: column; align-items: center; padding: 20px 16px 28px; }
 .profile-avatar {
   width: 88px; height: 88px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -200,11 +200,7 @@ html, body {
 }
 .profile-name { margin-top: 14px; font-size: 22px; font-weight: 700; color: var(--black); }
 .profile-sub { margin-top: 4px; font-size: 13px; color: var(--gray); }
-
-.profile-menu {
-  padding: 8px 16px;
-  display: flex; flex-direction: column; gap: 8px;
-}
+.profile-menu { padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
 .profile-item {
   border: none; border-radius: 14px; padding: 16px 18px;
   background: #f5f7fb; color: var(--black);
