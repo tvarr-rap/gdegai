@@ -17,7 +17,7 @@ const AVATAR_COLORS = [
 
 window.addEventListener('load', () => {
   setTimeout(() => document.getElementById('splash').classList.add('hide'), 1600);
-});
+}); 
 
 let map = null;
 let tempCoords = null;
