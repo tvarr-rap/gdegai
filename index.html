@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> 
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ГдеГАИ">
@@ -13,7 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/liquid-glass-ui/dist/liquid-glass.css">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -31,7 +32,7 @@
 
   <div id="map"></div>
 
-  <!-- Панель выбора типа метки -->
+  <!-- Панель типов -->
   <div id="type-panel">
     <button class="type-btn type-gai active" data-type="gai" aria-label="Пост ДПС">
       <svg viewBox="0 0 100 100" width="36" height="36">
@@ -60,7 +61,21 @@
     </button>
   </div>
 
-  <!-- Кнопка возврата к геолокации -->
+  <!-- Админ-панель -->
+  <div id="admin-panel" class="hidden">
+    <button id="admin-clear" class="admin-btn admin-trash" aria-label="Удалить все метки">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+      </svg>
+    </button>
+    <button id="admin-notify" class="admin-btn admin-pencil" aria-label="Отправить уведомление">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Кнопка геолокации -->
   <button id="locate-btn" aria-label="Моя геолокация">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"/>
@@ -69,12 +84,14 @@
     </svg>
   </button>
 
+  <!-- Нижняя панель с каплей -->
   <nav id="bottom-nav">
-    <button class="nav-btn" data-tab="list">
+    <div id="nav-pill"></div>
+    <button class="nav-btn" data-tab="menu">
       <span class="nav-icon">☰</span>
-      <span class="nav-label">Список</span>
+      <span class="nav-label">Меню</span>
     </button>
-    <button class="nav-btn nav-center" data-tab="map">
+    <button class="nav-btn nav-center active" data-tab="map">
       <span class="nav-icon">◉</span>
       <span class="nav-label">Карта</span>
     </button>
@@ -84,7 +101,7 @@
     </button>
   </nav>
 
-  <!-- Модальное окно -->
+  <!-- Модалка метки -->
   <div id="modal" class="hidden">
     <div class="modal-card">
       <h3 id="modal-title">Новый пост ДПС</h3>
@@ -92,7 +109,7 @@
       <label id="modal-name-label">Имя клиента
         <input id="modal-name" type="text" placeholder="Например: Алексей">
       </label>
-      <label id="modal-char-label">Комментарий
+      <label id="modal-char-label">Описание
         <textarea id="modal-char" rows="3" placeholder="Опишите ситуацию"></textarea>
       </label>
       <div class="modal-actions">
@@ -102,8 +119,40 @@
     </div>
   </div>
 
+  <!-- Модалка профиля -->
+  <div id="profile-modal" class="hidden">
+    <div class="modal-card">
+      <h3 id="profile-title">Регистрация</h3>
+      <label>Никнейм
+        <input id="profile-nick" type="text" placeholder="Ваш никнейм">
+      </label>
+      <label>Пароль
+        <input id="profile-pass" type="password" placeholder="Пароль">
+      </label>
+      <div class="modal-actions">
+        <button id="profile-cancel" class="btn-secondary">Отмена</button>
+        <button id="profile-save" class="btn-primary">Войти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка уведомления админа -->
+  <div id="notify-modal" class="hidden">
+    <div class="modal-card">
+      <h3>Уведомление всем</h3>
+      <label>Текст
+        <textarea id="notify-text" rows="3" placeholder="Сообщение для всех пользователей"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="notify-cancel" class="btn-secondary">Отмена</button>
+        <button id="notify-send" class="btn-primary">Отправить</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://api-maps.yandex.ru/2.1/?apikey=ВАШ_КЛЮЧ&lang=ru_RU" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/liquid-glass-ui/dist/liquid-glass.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
