@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -125,11 +125,8 @@
     </div>
   </div>
 
-  <!-- Страница профиля (не перекрывает нижнюю панель) -->
+  <!-- Страница профиля -->
   <div id="profile-page" class="hidden">
-    <div class="profile-top">
-      <button id="profile-back" class="profile-back">‹ Назад</button>
-    </div>
     <div class="profile-header">
       <div class="profile-avatar" id="profile-avatar">T</div>
       <div class="profile-name" id="profile-name">Гость</div>
@@ -143,6 +140,22 @@
     </div>
   </div>
 
+  <!-- Страница меню -->
+  <div id="menu-page" class="hidden">
+    <div class="menu-header">Меню</div>
+    <div class="menu-section">
+      <div class="menu-label">Тёмная тема</div>
+      <label class="switch">
+        <input type="checkbox" id="theme-toggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="menu-section">
+      <div class="menu-label">Статистика за сутки</div>
+      <div id="stats-box" class="stats-box">Город не указан</div>
+    </div>
+  </div>
+
   <!-- Модалка входа -->
   <div id="auth-modal" class="hidden">
     <div class="modal-card">
@@ -152,6 +165,10 @@
       </label>
       <label>Пароль
         <input id="auth-pass" type="password" placeholder="Пароль">
+      </label>
+      <label>Город
+        <input id="auth-city" list="city-list" type="text" placeholder="Начните вводить город">
+        <datalist id="city-list"></datalist>
       </label>
       <div class="modal-actions">
         <button id="auth-cancel" class="btn-secondary">Отмена</button>
@@ -176,6 +193,6 @@
 
   <script src="https://api-maps.yandex.ru/2.1/?apikey=ВАШ_КЛЮЧ&lang=ru_RU" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
