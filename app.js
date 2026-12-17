@@ -7,7 +7,7 @@ const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // --- Загрузочный экран ---
 window.addEventListener('load', () => {
   setTimeout(() => {
-    document.getElementById('splash').classList.add('hide');
+    document.getElementById('splash').classList.add('hide'); 
   }, 1600);
 });
 
