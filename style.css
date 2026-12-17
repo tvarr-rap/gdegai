@@ -2,10 +2,12 @@
   --blue: #2f7bff;
   --blue-dark: #0a1a3a;
   --red: #e53935;
+  --green: #2e9e5b;
+  --brown: #8a5a2b;
   --black: #111;
   --white: #fff;
   --gray: #8a8f98;
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --apple-spring: cubic-bezier(0.25, 1.1, 0.4, 1);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -47,6 +49,76 @@ html, body {
 
 #map { position: fixed; inset: 0; z-index: 1; background: var(--white); }
 
+/* Панель типов меток */
+#type-panel {
+  position: fixed;
+  right: 16px;
+  bottom: calc(154px + env(safe-area-inset-bottom));
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255,255,255,.8) 0%, rgba(255,255,255,.6) 100%);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255,255,255,.65);
+  box-shadow:
+    0 8px 28px rgba(10,26,58,.18),
+    inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+.type-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .2s var(--apple-spring), border-color .2s ease, box-shadow .2s ease;
+  padding: 0;
+}
+.type-btn svg { display: block; }
+.type-btn:active { transform: scale(0.86); }
+.type-btn.active {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47,123,255,.2), 0 4px 12px rgba(47,123,255,.25);
+}
+
+/* Кнопка геолокации */
+#locate-btn {
+  position: fixed;
+  right: 16px;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  z-index: 1001;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.7);
+  background: linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.65) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    0 6px 20px rgba(10,26,58,.18),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -1px 0 rgba(0,0,0,.04);
+  color: var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .2s var(--apple-spring), box-shadow .2s ease;
+}
+#locate-btn:active {
+  transform: scale(0.88);
+  box-shadow: 0 3px 10px rgba(10,26,58,.2), inset 0 1px 0 rgba(255,255,255,.9);
+}
+
+/* Нижняя панель */
 #bottom-nav {
   position: fixed;
   left: 12px;
@@ -54,23 +126,29 @@ html, body {
   bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 1000;
   height: 64px;
-  border-radius: 22px;
-  background: linear-gradient(
-    180deg,
-    rgba(255,255,255,.72) 0%,
-    rgba(255,255,255,.52) 100%
-  );
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.58) 100%);
+  backdrop-filter: blur(30px) saturate(200%);
+  -webkit-backdrop-filter: blur(30px) saturate(200%);
+  border: 1px solid rgba(255,255,255,.65);
   box-shadow:
-    0 8px 32px rgba(10, 26, 58, .18),
-    inset 0 1px 0 rgba(255,255,255,.8),
-    inset 0 -1px 0 rgba(0,0,0,.04);
+    0 10px 36px rgba(10,26,58,.2),
+    0 2px 6px rgba(10,26,58,.08),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -1px 0 rgba(0,0,0,.05);
   display: flex;
   align-items: center;
   justify-content: space-around;
   padding: 0 6px;
+  overflow: visible;
+}
+#bottom-nav::before {
+  content: '';
+  position: absolute;
+  left: 10%; right: 10%; top: 1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+  border-radius: 1px;
+  pointer-events: none;
 }
 
 .nav-btn {
@@ -86,47 +164,41 @@ html, body {
   font-weight: 500;
   padding: 6px 0;
   cursor: pointer;
-  transition: transform .18s var(--spring), color .2s ease;
+  transition: transform .2s var(--apple-spring), color .2s ease;
 }
-.nav-btn:active { transform: scale(0.9); }
+.nav-btn:active { transform: scale(0.86); }
 .nav-icon { font-size: 20px; line-height: 1; }
 .nav-label { letter-spacing: .2px; }
 
-.nav-center {
-  color: var(--white);
-  position: relative;
-}
+.nav-center { color: var(--white); position: relative; }
 .nav-center .nav-icon {
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(180deg, #4a8dff 0%, #2f7bff 100%);
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #5a9bff 0%, #2f7bff 55%, #2568e0 100%);
   border-radius: 50%;
   box-shadow:
-    0 4px 14px rgba(47,123,255,.45),
-    inset 0 1px 0 rgba(255,255,255,.35);
+    0 6px 18px rgba(47,123,255,.5),
+    0 2px 4px rgba(47,123,255,.3),
+    inset 0 1px 0 rgba(255,255,255,.45),
+    inset 0 -2px 4px rgba(0,0,0,.12);
   margin-top: -30px;
   font-size: 24px;
-  transition: transform .2s var(--spring), box-shadow .2s ease;
+  transition: transform .22s var(--apple-spring), box-shadow .22s ease;
 }
 .nav-center:active .nav-icon {
-  transform: scale(0.9);
-  box-shadow: 0 2px 8px rgba(47,123,255,.4), inset 0 1px 0 rgba(255,255,255,.3);
+  transform: scale(0.86);
+  box-shadow: 0 3px 10px rgba(47,123,255,.45), inset 0 1px 0 rgba(255,255,255,.4);
 }
-.nav-center .nav-label {
-  color: var(--blue);
-  font-weight: 600;
-}
+.nav-center .nav-label { color: var(--blue); font-weight: 600; }
 
+/* Модальное окно */
 #modal {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(10, 26, 58, .35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(10,26,58,.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -143,7 +215,7 @@ html, body {
   max-width: 340px;
   border: 1px solid rgba(255,255,255,.7);
   box-shadow: 0 16px 48px rgba(10,26,58,.22), inset 0 1px 0 rgba(255,255,255,.9);
-  animation: modalIn .35s var(--spring);
+  animation: modalIn .35s var(--apple-spring);
 }
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.9) translateY(12px); }
@@ -151,8 +223,9 @@ html, body {
 }
 .modal-card h3 { margin: 0 0 8px; color: var(--blue-dark); font-size: 18px; font-weight: 700; }
 #modal-coords { font-size: 12px; color: var(--gray); margin: 0 0 14px; font-weight: 500; }
-.modal-card label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 18px; font-weight: 500; }
-.modal-card input {
+.modal-card label { display: block; font-size: 12px; color: var(--gray); margin-bottom: 14px; font-weight: 500; }
+.modal-card input,
+.modal-card textarea {
   width: 100%;
   margin-top: 6px;
   padding: 11px;
@@ -161,9 +234,11 @@ html, body {
   font-size: 15px;
   font-family: inherit;
   outline: none;
+  resize: none;
   transition: border-color .2s ease, box-shadow .2s ease;
 }
-.modal-card input:focus {
+.modal-card input:focus,
+.modal-card textarea:focus {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(47,123,255,.15);
 }
@@ -176,25 +251,23 @@ html, body {
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: transform .15s var(--spring), opacity .15s ease;
+  transition: transform .18s var(--apple-spring), opacity .15s ease;
 }
-.btn-primary:active, .btn-secondary:active { transform: scale(0.94); }
+.btn-primary:active, .btn-secondary:active { transform: scale(0.9); }
 .btn-primary { background: var(--blue); color: var(--white); }
 .btn-secondary { background: #eef1f6; color: var(--black); }
 
+/* Маркер */
 .gai-marker {
-  width: 40px;
-  height: 40px;
+  width: 40px; height: 40px;
   border-radius: 50%;
   background: var(--red);
   border: 3px solid var(--white);
   box-shadow: 0 4px 12px rgba(229,57,53,.45), 0 2px 4px rgba(0,0,0,.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   cursor: pointer;
-  transition: transform .2s var(--spring);
-  animation: markerPop .35s var(--spring);
+  transition: transform .2s var(--apple-spring);
+  animation: markerPop .35s var(--apple-spring);
 }
 .gai-marker:active { transform: scale(0.9); }
 .gai-marker svg { width: 26px; height: 26px; display: block; }
@@ -202,3 +275,17 @@ html, body {
   from { transform: scale(0); }
   to { transform: scale(1); }
 }
+
+.balloon-delete {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.balloon-delete:active { opacity: .7; }
